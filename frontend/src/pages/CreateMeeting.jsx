@@ -44,8 +44,10 @@ function CreateMeeting() {
         JSON.parse(storedUser);
 
 
+      
       const response = await fetch(
-        "https://identified-aids-moderator-adjustable.trycloudflare.com/api/create-meeting",
+          "https://aicte-meeting-system.onrender.com/api/create-meeting",
+
         {
           method: "POST",
 

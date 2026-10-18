@@ -21,8 +21,11 @@ function JoinMeeting() {
     setMessage("");
 
     try {
-      const response = await fetch(
-        `https://identified-aids-moderator-adjustable.trycloudflare.com/api/meetings/id/${encodeURIComponent(id)}`
+      
+const response = await fetch(
+  `https://aicte-meeting-system.onrender.com/api/meetings/id/${encodeURIComponent(id)}`
+);
+
       );
 
       if (!response.ok) {

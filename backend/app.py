@@ -69,9 +69,10 @@ database_url = URL.create(
     host=MYSQL_HOST,
     port=MYSQL_PORT,
     database=MYSQL_DATABASE,
-    query={"ssl": "true"} if MYSQL_HOST != "localhost" else {}
+   query={
+    "ssl_ca": os.path.join(os.path.dirname(__file__), "aiven-ca.pem")
+} if MYSQL_HOST != "localhost" else {}
 )
-
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # =========================================================

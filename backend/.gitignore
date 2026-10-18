@@ -21,3 +21,4 @@ uploads/
 # Editor and OS
 .vscode/
 .DS_Store
+backend/aiven-ca.pem

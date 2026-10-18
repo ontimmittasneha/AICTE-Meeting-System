@@ -1,4 +1,4 @@
-
+jsx
 import { useState } from "react";
 import "./JoinMeeting.css";
 
@@ -21,11 +21,8 @@ function JoinMeeting() {
     setMessage("");
 
     try {
-      
-const response = await fetch(
-  `https://aicte-meeting-system.onrender.com/api/meetings/id/${encodeURIComponent(id)}`
-);
-
+      const response = await fetch(
+        `https://aicte-meeting-system.onrender.com/api/meetings/id/${encodeURIComponent(id)}`
       );
 
       if (!response.ok) {
@@ -36,7 +33,6 @@ const response = await fetch(
 
       if (!data.success) {
         setMessage(data.message || "Meeting not found.");
-        setLoading(false);
         return;
       }
 
@@ -52,7 +48,7 @@ const response = await fetch(
       console.error("Join meeting error:", error);
 
       setMessage(
-        "Cannot connect to backend. Make sure the Flask server is running."
+        "Cannot connect to backend. Please check the backend server and try again."
       );
     } finally {
       setLoading(false);
@@ -62,7 +58,6 @@ const response = await fetch(
   return (
     <div className="join-meeting-page">
       <div className="join-meeting-card">
-
         <button
           type="button"
           className="back-button"
@@ -73,9 +68,7 @@ const response = await fetch(
           ← Back to Dashboard
         </button>
 
-        <div className="join-meeting-icon">
-          🚀
-        </div>
+        <div className="join-meeting-icon">🚀</div>
 
         <h1>Join Meeting</h1>
 
@@ -85,22 +78,16 @@ const response = await fetch(
 
         <form onSubmit={handleJoinMeeting}>
           <div className="input-group">
-
-            <label htmlFor="meetingId">
-              Meeting ID
-            </label>
+            <label htmlFor="meetingId">Meeting ID</label>
 
             <input
               id="meetingId"
               type="text"
               placeholder="Enter Meeting ID"
               value={meetingId}
-              onChange={(event) =>
-                setMeetingId(event.target.value)
-              }
+              onChange={(event) => setMeetingId(event.target.value)}
               required
             />
-
           </div>
 
           <button
@@ -113,11 +100,8 @@ const response = await fetch(
         </form>
 
         {message && (
-          <div className="join-message">
-            {message}
-          </div>
+          <div className="join-message">{message}</div>
         )}
-
       </div>
     </div>
   );

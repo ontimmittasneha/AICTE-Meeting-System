@@ -22,8 +22,10 @@ function Register() {
 
     try {
 
-      const response = await fetch(
-      "https://identified-aids-moderator-adjustable.trycloudflare.com/api/register",
+      
+const response = await fetch(
+  "https://aicte-meeting-system.onrender.com/api/register",
+
         {
           method: "POST",
 

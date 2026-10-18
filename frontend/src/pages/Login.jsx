@@ -14,8 +14,8 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "https://identified-aids-moderator-adjustable.trycloudflare.com/api/api/login",
+    const response = await fetch(
+  "https://aicte-meeting-system.onrender.com/api/login",
         {
           method: "POST",
           headers: {

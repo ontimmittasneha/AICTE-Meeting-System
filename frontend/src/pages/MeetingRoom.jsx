@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import "./MeetingRoom.css";
 
-const SOCKET_URL = "https://identified-aids-moderator-adjustable.trycloudflare.com";
-const API_URL = "https://identified-aids-moderator-adjustable.trycloudflare.com";
+
+const SOCKET_URL = "https://aicte-meeting-system.onrender.com";
+const API_URL = "https://aicte-meeting-system.onrender.com";
+
 
 const REACTIONS = ["👍", "❤️", "👏", "😂", "🎉", "😮"];
 

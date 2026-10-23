@@ -11,7 +11,7 @@ import {
 import "./Dashboard.css";
 
 const API =
-  "http://10.253.207.26:5000";
+  "https://aicte-meeting-system.onrender.com";
 
 function Dashboard() {
 

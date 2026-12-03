@@ -46,7 +46,7 @@ function CreateMeeting() {
 
       
       const response = await fetch(
-          "https://aicte-meeting-system.onrender.com/api/create-meeting",
+          "http://127.0.0.1:5000/api/create-meeting",
 
         {
           method: "POST",

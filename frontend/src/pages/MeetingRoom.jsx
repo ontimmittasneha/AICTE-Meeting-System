@@ -500,36 +500,72 @@ function MeetingRoom() {
   // =====================================================
   // START CAMERA
   // =====================================================
+     
 const startCamera = async (sessionId) => {
+  let screenStream;
+
   try {
     setMediaError("");
 
-    const stream = await navigator.mediaDevices.getUserMedia({
+    // Ask permission to capture the entire screen
+    screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: {
+        displaySurface: "monitor",
+        frameRate: 30,
+      },
+      audio: true,
+    });
+
+    // Get webcam and microphone separately
+    const cameraStream = await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: true,
     });
 
-    // If this camera request belongs to an old React effect, discard it.
     if (sessionId !== cameraSessionRef.current) {
-      stream.getTracks().forEach((track) => track.stop());
+      screenStream.getTracks().forEach((track) => track.stop());
+      cameraStream.getTracks().forEach((track) => track.stop());
       return;
     }
 
-    localStreamRef.current = stream;
+    // Keep webcam stream for meeting participants
+    localStreamRef.current = cameraStream;
 
     if (localVideoRef.current) {
-      localVideoRef.current.srcObject = stream;
+      localVideoRef.current.srcObject = cameraStream;
     }
 
-    connectSocket(stream);
+    // Use screen video + microphone for recording
+    const screenAudioTracks = screenStream.getAudioTracks();
+    const micTracks = cameraStream.getAudioTracks();
+
+    const recordingStream = new MediaStream([
+      ...screenStream.getVideoTracks(),
+      ...(screenAudioTracks.length ? screenAudioTracks : micTracks),
+    ]);
+
+    recordingStreamRef.current = recordingStream;
+
+    connectSocket(cameraStream);
+
+    // Stop recording capture when screen sharing ends
+    screenStream.getVideoTracks()[0].addEventListener("ended", () => {
+      recordingStream.getTracks().forEach((track) => track.stop());
+    });
+
   } catch (error) {
-    console.error("Camera error:", error);
+    console.error("Screen/Camera error:", error);
+
+    if (screenStream) {
+      screenStream.getTracks().forEach((track) => track.stop());
+    }
 
     setMediaError(
-      `Camera/Microphone error: ${error.name} - ${error.message}`
+      `Screen/Camera error: ${error.name} - ${error.message}`
     );
   }
 };
+
   // =====================================================
   // START TRANSCRIPTION
   // =====================================================
@@ -965,7 +1001,264 @@ const startCamera = async (sessionId) => {
 
       const chunkSize = 40;
 
-      for (
+     
+      "user-joined",
+      async (data) => {
+        console.log(
+          "New participant:",
+          data.userId
+        );
+
+        setParticipantNames((previous) => ({
+          ...previous,
+          [data.userId]: data.userName || "Participant"
+        }));
+
+        setParticipants(
+          (previous) => {
+            if (
+              previous.includes(
+                data.userId
+              )
+            ) {
+              return previous;
+            }
+
+            return [
+              ...previous,
+              data.userId
+            ];
+          }
+        );
+
+        await createOffer(
+          data.userId,
+          stream
+        );
+      }
+    );
+
+    // ===================================================
+    // OFFER
+    // ===================================================
+
+socket.on(
+  "offer",
+  async (data) => {
+    console.log("Offer received");
+
+    setParticipantNames((previous) => ({
+      ...previous,
+      [data.sender]:
+        data.userName || "Participant"
+    }));
+
+    setParticipants((previous) => {
+      if (previous.includes(data.sender)) {
+        return previous;
+      }
+
+      return [
+        ...previous,
+        data.sender
+      ];
+    });
+
+    await handleOffer(
+      data.sender,
+      data.offer,
+      stream
+    );
+  }
+);
+
+    // ===================================================
+    // ANSWER
+    // ===================================================
+
+    socket.on(
+      "answer",
+      async (data) => {
+        console.log(
+          "Answer received"
+        );
+
+        const pc =
+          peerConnectionsRef.current[
+            data.sender
+          ];
+
+        if (!pc) {
+          return;
+        }
+
+        try {
+          await pc.setRemoteDescription(
+            new RTCSessionDescription(
+              data.answer
+            )
+          );
+
+          await flushPendingIceCandidates(
+            data.sender,
+            pc
+          );
+        } catch (error) {
+          console.error(
+            "Answer error:",
+            error
+          );
+        }
+      }
+    );
+
+    // ===================================================
+    // ICE
+    // ===================================================
+
+    socket.on(
+      "ice-candidate",
+      async (data) => {
+        if (!data.candidate) {
+          return;
+        }
+
+        const userId = data.sender;
+        const pc =
+          peerConnectionsRef.current[userId];
+
+        // ICE can arrive before the peer connection or
+        // before its remote description. Keep it until ready.
+        if (
+          !pc ||
+          !pc.remoteDescription
+        ) {
+          if (
+            !pendingIceCandidatesRef.current[userId]
+          ) {
+            pendingIceCandidatesRef.current[userId] = [];
+          }
+
+          pendingIceCandidatesRef.current[userId].push(
+            data.candidate
+          );
+          return;
+        }
+
+        try {
+          await pc.addIceCandidate(
+            new RTCIceCandidate(
+              data.candidate
+            )
+          );
+        } catch (error) {
+          console.error(
+            "ICE candidate error:",
+            error
+          );
+        }
+      }
+    );
+
+    // ===================================================
+    // USER LEFT
+    // ===================================================
+
+    socket.on(
+      "user-left",
+      (data) => {
+        console.log(
+          "Participant left:",
+          data.userId
+        );
+
+        setParticipantNames((previous) => {
+          const next = { ...previous };
+          delete next[data.userId];
+          return next;
+        });
+
+        removePeer(
+          data.userId
+        );
+      }
+    );
+
+    // ===================================================
+    // CHAT
+    // ===================================================
+
+    socket.on(
+      "chat-message",
+      (data) => {
+        console.log(
+          "Chat message received:",
+          data
+        );
+
+        setMessages(
+          (previous) => [
+            ...previous,
+            data
+          ]
+        );
+      }
+    );
+
+    // ===================================================
+    // REACTION
+    // ===================================================
+
+    socket.on(
+      "reaction",
+      (data) => {
+        console.log(
+          "Reaction received:",
+          data
+        );
+
+        const reactionId =
+          `${Date.now()}-${reactionCounterRef.current++}`;
+
+        const reactionItem = {
+          ...data,
+          id: reactionId
+        };
+
+        setLiveReactions(
+          (previous) => [
+            ...previous,
+            reactionItem
+          ]
+        );
+
+        setTimeout(() => {
+          setLiveReactions(
+            (previous) =>
+              previous.filter(
+                (item) =>
+                  item.id !==
+                  reactionId
+              )
+          );
+        }, 3000);
+      }
+    );
+
+    // ===================================================
+    // FILE SHARED
+    // ===================================================
+
+    socket.on(
+      "file-shared",
+      (data) => {
+        console.log(
+          "File shared:",
+          data
+        );
+
+        setSharedFiles(
+          (previous) => [ for (
         let index = 0;
         index < history.length;
         index += chunkSize
@@ -1521,263 +1814,6 @@ const startCamera = async (sessionId) => {
     // ===================================================
 
     socket.on(
-      "user-joined",
-      async (data) => {
-        console.log(
-          "New participant:",
-          data.userId
-        );
-
-        setParticipantNames((previous) => ({
-          ...previous,
-          [data.userId]: data.userName || "Participant"
-        }));
-
-        setParticipants(
-          (previous) => {
-            if (
-              previous.includes(
-                data.userId
-              )
-            ) {
-              return previous;
-            }
-
-            return [
-              ...previous,
-              data.userId
-            ];
-          }
-        );
-
-        await createOffer(
-          data.userId,
-          stream
-        );
-      }
-    );
-
-    // ===================================================
-    // OFFER
-    // ===================================================
-
-socket.on(
-  "offer",
-  async (data) => {
-    console.log("Offer received");
-
-    setParticipantNames((previous) => ({
-      ...previous,
-      [data.sender]:
-        data.userName || "Participant"
-    }));
-
-    setParticipants((previous) => {
-      if (previous.includes(data.sender)) {
-        return previous;
-      }
-
-      return [
-        ...previous,
-        data.sender
-      ];
-    });
-
-    await handleOffer(
-      data.sender,
-      data.offer,
-      stream
-    );
-  }
-);
-
-    // ===================================================
-    // ANSWER
-    // ===================================================
-
-    socket.on(
-      "answer",
-      async (data) => {
-        console.log(
-          "Answer received"
-        );
-
-        const pc =
-          peerConnectionsRef.current[
-            data.sender
-          ];
-
-        if (!pc) {
-          return;
-        }
-
-        try {
-          await pc.setRemoteDescription(
-            new RTCSessionDescription(
-              data.answer
-            )
-          );
-
-          await flushPendingIceCandidates(
-            data.sender,
-            pc
-          );
-        } catch (error) {
-          console.error(
-            "Answer error:",
-            error
-          );
-        }
-      }
-    );
-
-    // ===================================================
-    // ICE
-    // ===================================================
-
-    socket.on(
-      "ice-candidate",
-      async (data) => {
-        if (!data.candidate) {
-          return;
-        }
-
-        const userId = data.sender;
-        const pc =
-          peerConnectionsRef.current[userId];
-
-        // ICE can arrive before the peer connection or
-        // before its remote description. Keep it until ready.
-        if (
-          !pc ||
-          !pc.remoteDescription
-        ) {
-          if (
-            !pendingIceCandidatesRef.current[userId]
-          ) {
-            pendingIceCandidatesRef.current[userId] = [];
-          }
-
-          pendingIceCandidatesRef.current[userId].push(
-            data.candidate
-          );
-          return;
-        }
-
-        try {
-          await pc.addIceCandidate(
-            new RTCIceCandidate(
-              data.candidate
-            )
-          );
-        } catch (error) {
-          console.error(
-            "ICE candidate error:",
-            error
-          );
-        }
-      }
-    );
-
-    // ===================================================
-    // USER LEFT
-    // ===================================================
-
-    socket.on(
-      "user-left",
-      (data) => {
-        console.log(
-          "Participant left:",
-          data.userId
-        );
-
-        setParticipantNames((previous) => {
-          const next = { ...previous };
-          delete next[data.userId];
-          return next;
-        });
-
-        removePeer(
-          data.userId
-        );
-      }
-    );
-
-    // ===================================================
-    // CHAT
-    // ===================================================
-
-    socket.on(
-      "chat-message",
-      (data) => {
-        console.log(
-          "Chat message received:",
-          data
-        );
-
-        setMessages(
-          (previous) => [
-            ...previous,
-            data
-          ]
-        );
-      }
-    );
-
-    // ===================================================
-    // REACTION
-    // ===================================================
-
-    socket.on(
-      "reaction",
-      (data) => {
-        console.log(
-          "Reaction received:",
-          data
-        );
-
-        const reactionId =
-          `${Date.now()}-${reactionCounterRef.current++}`;
-
-        const reactionItem = {
-          ...data,
-          id: reactionId
-        };
-
-        setLiveReactions(
-          (previous) => [
-            ...previous,
-            reactionItem
-          ]
-        );
-
-        setTimeout(() => {
-          setLiveReactions(
-            (previous) =>
-              previous.filter(
-                (item) =>
-                  item.id !==
-                  reactionId
-              )
-          );
-        }, 3000);
-      }
-    );
-
-    // ===================================================
-    // FILE SHARED
-    // ===================================================
-
-    socket.on(
-      "file-shared",
-      (data) => {
-        console.log(
-          "File shared:",
-          data
-        );
-
-        setSharedFiles(
-          (previous) => [
             ...previous,
             data
           ]

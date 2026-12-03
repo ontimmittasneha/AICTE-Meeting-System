@@ -1,0 +1,170 @@
+
+/* MAIN PAGE */
+.comparison-page {
+  padding: 30px;
+  max-width: 1200px;
+  margin: auto;
+  font-family: Arial, sans-serif;
+}
+
+/* PAGE HEADING */
+.comparison-page h1 {
+  text-align: center;
+  color: #263b70;
+  font-size: 30px;
+}
+
+.comparison-page > p {
+  text-align: center;
+  color: #666;
+  font-size: 16px;
+}
+
+/* TRANSCRIPT SECTION */
+.transcript-section {
+  margin-top: 30px;
+  padding: 25px;
+  background: #f5f6fa;
+  border-radius: 12px;
+}
+
+.transcript-section h2 {
+  color: #263b70;
+  margin-bottom: 15px;
+}
+
+/* TEXTAREA */
+.transcript-section textarea {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  resize: vertical;
+  box-sizing: border-box;
+  font-size: 15px;
+  font-family: Arial, sans-serif;
+  outline: none;
+}
+
+.transcript-section textarea:focus {
+  border-color: #263b70;
+}
+
+/* COMPARE BUTTON */
+.transcript-section button {
+  margin-top: 15px;
+  padding: 12px 22px;
+  background: #263b70;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.transcript-section button:hover {
+  background: #1b2c55;
+}
+
+.transcript-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ERROR MESSAGE */
+.error-message {
+  color: red;
+  margin-top: 12px;
+  font-weight: 500;
+}
+
+/* RESULTS SECTION */
+.results-section {
+  margin-top: 35px;
+}
+
+.results-section h2 {
+  text-align: center;
+  color: #263b70;
+  margin-bottom: 25px;
+}
+
+/* MODEL CARDS */
+.model-results {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.model-card {
+  padding: 22px;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.model-card h3 {
+  color: #263b70;
+  margin-bottom: 15px;
+}
+
+.model-card p {
+  color: #444;
+  line-height: 1.6;
+}
+
+.model-card strong {
+  display: block;
+  margin-top: 15px;
+  color: #263b70;
+}
+
+/* PDF DOWNLOAD SECTION */
+.download-section {
+  margin-top: 30px;
+  text-align: center;
+  padding-bottom: 30px;
+}
+
+/* PDF DOWNLOAD BUTTON */
+.download-section button {
+  padding: 14px 25px;
+  background-color: #263b70;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.download-section button:hover {
+  background-color: #1b2c55;
+}
+
+.download-section button:active {
+  transform: scale(0.98);
+}
+
+/* MOBILE RESPONSIVE DESIGN */
+@media (max-width: 700px) {
+  .comparison-page {
+    padding: 15px;
+  }
+
+  .comparison-page h1 {
+    font-size: 24px;
+  }
+
+  .model-results {
+    grid-template-columns: 1fr;
+  }
+
+  .download-section button {
+    width: 100%;
+  }
+}

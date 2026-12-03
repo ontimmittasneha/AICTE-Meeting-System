@@ -21,7 +21,7 @@ function JoinMeeting() {
 
     try {
       const response = await fetch(
-        `https://aicte-meeting-system.onrender.com/api/meetings/id/${encodeURIComponent(id)}`
+        `http://127.0.0.1:5000/api/meetings/id/${encodeURIComponent(id)}`
       );
 
       if (!response.ok) {

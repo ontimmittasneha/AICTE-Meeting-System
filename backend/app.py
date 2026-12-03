@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from flask_socketio import SocketIO, join_room, leave_room, emit
-from sqlalchemy.engine import URL
+
 
 from datetime import datetime
 
@@ -51,30 +51,83 @@ active_attendance = {}
 # =========================================================
 # DATABASE CONFIGURATION
 # =========================================================
-import os
+
+# =========================================================
+# DATABASE CONFIGURATION - AIVEN MYSQL / LOCAL SQLITE
+# =========================================================
+
 from sqlalchemy.engine import URL
 
-# Use Aiven when DATABASE_HOST is configured.
-# Otherwise, use your local MySQL database.
-MYSQL_HOST = os.getenv("DATABASE_HOST", "localhost")
-MYSQL_PORT = int(os.getenv("DATABASE_PORT", "3306"))
-MYSQL_USER = os.getenv("DATABASE_USER", "root")
-MYSQL_PASSWORD = os.getenv("DATABASE_PASSWORD", "")
-MYSQL_DATABASE = os.getenv("DATABASE_NAME", "aicte_meeting")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-database_url = URL.create(
-    drivername="mysql+pymysql",
-    username=MYSQL_USER,
-    password=MYSQL_PASSWORD,
-    host=MYSQL_HOST,
-    port=MYSQL_PORT,
-    database=MYSQL_DATABASE,
-   query={
-    "ssl_ca": os.path.join(os.path.dirname(__file__), "aiven-ca.pem")
-} if MYSQL_HOST != "localhost" else {}
-)
-app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+DATABASE_HOST = os.getenv("DATABASE_HOST")
+DATABASE_PORT = os.getenv("DATABASE_PORT", "3306")
+DATABASE_USER = os.getenv("DATABASE_USER")
+DATABASE_PASSWORD = os.getenv("DATABASE_PASSWORD")
+DATABASE_NAME = os.getenv("DATABASE_NAME")
+
+if DATABASE_HOST:
+    # Check that all required Aiven environment variables exist.
+    required_variables = {
+        "DATABASE_USER": DATABASE_USER,
+        "DATABASE_PASSWORD": DATABASE_PASSWORD,
+        "DATABASE_NAME": DATABASE_NAME,
+    }
+
+    missing_variables = [
+        name for name, value in required_variables.items()
+        if not value
+    ]
+
+    if missing_variables:
+        raise RuntimeError(
+            "Missing required database environment variables: "
+            + ", ".join(missing_variables)
+        )
+
+    # Aiven CA certificate
+    CA_CERT_PATH = os.path.join(BASE_DIR, "aiven-ca.pem")
+
+    if not os.path.isfile(CA_CERT_PATH):
+        raise FileNotFoundError(
+            f"Aiven CA certificate not found: {CA_CERT_PATH}"
+        )
+
+    database_url = URL.create(
+        drivername="mysql+pymysql",
+        username=DATABASE_USER,
+        password=DATABASE_PASSWORD,
+        host=DATABASE_HOST,
+        port=int(DATABASE_PORT),
+        database=DATABASE_NAME,
+    )
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "connect_args": {
+            "ssl": {
+                "ca": CA_CERT_PATH
+            },
+            "connect_timeout": 15
+        }
+    }
+
+    print("Database configuration: Aiven MySQL")
+
+else:
+    # Local development only
+    DATABASE_PATH = os.path.join(BASE_DIR, "aicte_meeting.db")
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        "sqlite:///" + DATABASE_PATH.replace("\\", "/")
+    )
+
+    print("Database configuration: Local SQLite")
+
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
 # =========================================================
 # FILE UPLOAD CONFIGURATION
 # =========================================================

@@ -26,7 +26,7 @@ A web-based video conferencing platform designed for students, teachers, and edu
 **1. Clone the repository**
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/ontimmittasneha/AICTE-Meeting-System.git
 cd AICTE-Meeting-System
 ```
 
